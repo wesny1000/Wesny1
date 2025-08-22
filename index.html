@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nou Plis Ke Fanmi - Chat Comunitario</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2E7D32;
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --container-bg: white;
+            --message-bg: #f9f9f9;
+            --input-bg: white;
+            --input-border: #ddd;
+            --admin-color: #ff5722;
+            --blocked-color: #f44336;
+            --warning-color: #ff9800;
+        }
+
+        .dark-mode {
+            --primary-color: #2E7D32;
+            --bg-color: #1a1a1a;
+            --text-color: #eee;
+            --container-bg: #2d2d2d;
+            --message-bg: #3a3a3a;
+            --input-bg: #444;
+            --input-border: #555;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            height: 100vh;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-container {
+            background: var(--container-bg);
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            -webkit-overflow-scrolling: touch;
+            background-color: var(--bg-color);
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 15px;
+            border-radius: 18px;
+            background-color: var(--message-bg);
+            word-wrap: break-word;
+            word-break: break-word;
+            max-width: 85%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background-color: #e3f2fd;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background-color: var(--message-bg);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message .nick {
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-right: 5px;
+        }
+
+        .message.admin .nick {
+            color: var(--admin-color);
+        }
+
+        .message.blocked {
+            opacity: 0.6;
+            background-color: #ffebee;
+        }
+
+        .dark-mode .message.blocked {
+            background-color: #3d2b2f;
+        }
+
+        .message .time {
+            font-size: 0.7em;
+            color: #777;
+            display: block;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .message img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .message video {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .message audio {
+            width: 100%;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .message .file-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 18px;
+            text-decoration: none;
+            margin-top: 8px;
+            font-size: 0.9em;
+        }
+
+        .message .file-link i {
+            margin-right: 5px;
+        }
+
+        .input-area {
+            padding: 12px;
+            background-color: var(--container-bg);
+            border-top: 1px solid var(--input-border);
+            position: sticky;
+            bottom: 0;
+            transition: all 0.3s ease;
+        }
+
+        .input-area.blocked {
+            opacity: 0.7;
+            filter: blur(1px);
+            pointer-events: none;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--input-border);
+            border-radius: 24px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            min-height: 44px;
+            max-height: 120px;
+            resize: none;
+            outline: none;
+            font-size: 1em;
+        }
+
+        #message-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .action-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #send-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        #send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .login-container {
+            background: var(--container-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 450px;
+            margin: auto;
+            width: 90%;
+        }
+
+        .login-container h1 {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            font-size: 1em;
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: all 0.2s;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .user-count {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        #recording-status {
+            color: red;
+            font-weight: bold;
+            margin-left: 10px;
+            display: none;
+            font-size: 0.9em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            background-color: #ddd;
+            border-radius: 5px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .progress {
+            height: 5px;
+            background-color: var(--primary-color);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Panel de administración */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100vh;
+            background-color: var(--container-bg);
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .admin-panel.open {
+            right: 0;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--input-border);
+        }
+
+        .admin-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--admin-color);
+        }
+
+        .close-admin {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: var(--text-color);
+        }
+
+        .admin-section {
+            margin-bottom: 20px;
+        }
+
+        .admin-section h3 {
+            margin-bottom: 10px;
+            color: var(--admin-color);
+        }
+
+        .user-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid var(--input-border);
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-name {
+            font-weight: bold;
+        }
+
+        .user-status {
+            font-size: 0.8em;
+            color: #777;
+        }
+
+        .blocked-user {
+            color: var(--blocked-color);
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .admin-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .block-btn {
+            background-color: var(--blocked-color);
+            color: white;
+        }
+
+        .unblock-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .admin-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background-color: var(--admin-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 999;
+            font-size: 1.5em;
+            transition: all 0.2s;
+        }
+
+        .admin-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .admin-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--blocked-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .blocked-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--warning-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 998;
+            text-align: center;
+            max-width: 90%;
+            display: none;
+        }
+
+        .language-selector {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 4px;
+            padding: 5px;
+            margin-left: 10px;
+        }
+
+        .system-message {
+            align-self: center;
+            background-color: rgba(0, 0, 0, 0.05);
+            color: #777;
+            padding: 8px 16px;
+            border-radius: 18px;
+            font-size: 0.9em;
+            font-style: italic;
+            margin: 10px 0;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        @media (max-width: 480px) {
+            .chat-header {
+                padding: 12px;
+            }
+            
+            #chat-messages {
+                padding: 10px;
+            }
+            
+            .message {
+                padding: 10px;
+                margin-bottom: 12px;
+                max-width: 90%;
+            }
+            
+            .input-area {
+                padding: 10px;
+            }
+            
+            .action-btn, #send-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 1em;
+            }
+            
+            #message-input {
+                padding: 10px 14px;
+                min-height: 40px;
+            }
+
+            .admin-panel {
+                width: 100%;
+                right: -100%;
+            }
+            
+            .blocked-notification {
+                bottom: 70px;
+                font-size: 0.9em;
+                padding: 8px 16px;
+            }
+            
+            .login-container {
+                padding: 20px;
+            }
+            
+            .login-container h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div class="login-container" id="login-screen">
+        <h1 data-translate="app_title">Nou Plis Ke Fanmi</h1>
+        <div class="input-group">
+            <label for="nick" data-translate="choose_nick">Elige tu nick</label>
+            <input type="text" id="nick" placeholder="Ej: usuario123">
+        </div>
+        <div class="input-group">
+            <label for="admin-code" data-translate="admin_code">Código de administrador (opcional)</label>
+            <input type="password" id="admin-code" placeholder="Solo para administradores">
+        </div>
+        <div class="input-group">
+            <label for="language" data-translate="select_language">Seleccionar idioma</label>
+            <select id="language">
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="ht">Kreyòl Ayisyen</option>
+            </select>
+        </div>
+        <button class="login-btn" id="enter-btn" data-translate="enter_chat">Entrar al chat</button>
+        <div style="text-align: center; margin-top: 15px;">
+            <button class="theme-toggle" id="theme-btn" data-translate="dark_mode">Modo Oscuro</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Chat -->
+    <div class="container hidden" id="chat-screen">
+        <div class="chat-container">
+            <div class="chat-header">
+                <h2 data-translate="public_room">Sala Pública</h2>
+                <div>
+                    <span class="user-count" id="user-count">0 conectados</span>
+                    <select id="chat-language" class="language-selector">
+                        <option value="es">ES</option>
+                        <option value="fr">FR</option>
+                        <option value="ht">HT</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="chat-messages">
+                <!-- Mensajes aparecerán aquí -->
+            </div>
+            
+            <div class="input-area" id="input-area">
+                <div class="input-row">
+                    <textarea id="message-input" placeholder="Escribe tu mensaje..." rows="1"></textarea>
+                    <button id="send-btn" title="Enviar">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="input-row">
+                    <button class="action-btn" id="attach-btn" title="Adjuntar archivo">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
+                    <button class="action-btn" id="record-btn" title="Grabar audio">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <span id="recording-status">Grabando...</span>
+                    <input type="file" id="file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+                    <div class="progress-bar" id="progress-bar">
+                        <div class="progress" id="progress"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificación de usuario bloqueado -->
+    <div class="blocked-notification" id="blocked-notification">
+        <i class="fas fa-ban"></i> <span data-translate="blocked_notification">Has sido bloqueado. Puedes ver los mensajes pero no interactuar.</span>
+    </div>
+
+    <!-- Panel de Administración -->
+    <div class="admin-panel" id="admin-panel">
+        <div class="admin-header">
+            <h2 class="admin-title" data-translate="admin_panel">Panel de Administración</h2>
+            <button class="close-admin" id="close-admin">✕</button>
+        </div>
+        
+        <div class="admin-section">
+            <h3 data-translate="blocked_users">Usuarios Bloqueados</h3>
+            <ul class="user-list" id="blocked-users-list">
+                <!-- Lista de usuarios bloqueados -->
+            </ul>
+        </div>
+        
+        <div class="admin-section">
+            <h3 data-translate="all_users">Todos los Usuarios</h3>
+            <ul class="user-list" id="all-users-list">
+                <!-- Lista de todos los usuarios -->
+            </ul>
+        </div>
+        
+        <div class="admin-section">
+            <h3 data-translate="admin_actions">Acciones de Administración</h3>
+            <button class="admin-btn" id="clear-chat-btn" data-translate="clear_chat">Limpiar Chat</button>
+            <button class="admin-btn block-btn" id="export-data-btn" data-translate="export_data">Exportar Datos</button>
+        </div>
+    </div>
+
+    <!-- Botón para abrir panel de administración -->
+    <div class="admin-toggle hidden" id="admin-toggle">
+        <i class="fas fa-shield-alt"></i>
+        <span class="admin-badge" id="blocked-count">0</span>
+    </div>
+
+    <!-- Cloudinary Upload Widget -->
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>  
+    
+    <!-- Ably Realtime -->
+    <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+    
+    <script>
+        // Configuración
+        const CLOUDINARY_CLOUD_NAME = 'dzdufqcem';
+        const CLOUDINARY_UPLOAD_PRESET = 'chat_up_2025';
+        const ABLY_KEY = 'v6FJjA.I2L27Q:nnL3PCmrZn3QW4xDZLF0QqHv3-j_esHlRz5pqgiCx5M';
+        const MESSAGE_HISTORY_KEY = 'chat_message_history';
+        const BLOCKED_USERS_KEY = 'chat_blocked_users';
+        const LANGUAGE_KEY = 'chat_language';
+        const ADMIN_STATUS_KEY = 'chat_admin_status';
+        const ADMIN_CODE = 'admin2025'; // Código de administrador
+        
+        // Traducciones
+        const translations = {
+            es: {
+                app_title: "Nou Plis Ke Fanmi",
+                choose_nick: "Elige tu nick",
+                admin_code: "Código de administrador (opcional)",
+                select_language: "Seleccionar idioma",
+                enter_chat: "Entrar al chat",
+                dark_mode: "Modo Oscuro",
+                public_room: "Sala Pública",
+                send: "Enviar",
+                blocked_notification: "Has sido bloqueado. Puedes ver los mensajes pero no interactuar.",
+                admin_panel: "Panel de Administración",
+                blocked_users: "Usuarios Bloqueados",
+                all_users: "Todos los Usuarios",
+                admin_actions: "Acciones de Administración",
+                clear_chat: "Limpiar Chat",
+                export_data: "Exportar Datos",
+                blocked: "Bloqueado",
+                active: "Activo",
+                block: "Bloquear",
+                unblock: "Desbloquear",
+                users_connected: "conectados",
+                user_connected: "conectado",
+                welcome: "Bienvenido al chat",
+                recording: "Grabando...",
+                file_download: "Descargar",
+                message_deleted: "Este mensaje ha sido eliminado",
+                message_deleted_admin: "Este mensaje ha sido eliminado por un administrador"
+            },
+            fr: {
+                app_title: "Nou Plis Ke Fanmi",
+                choose_nick: "Choisis ton pseudo",
+                admin_code: "Code administrateur (optionnel)",
+                select_language: "Sélectionner la langue",
+                enter_chat: "Entrer dans le chat",
+                dark_mode: "Mode Sombre",
+                public_room: "Salon Public",
+                send: "Envoyer",
+                blocked_notification: "Vous avez été bloqué. Vous pouvez voir les messages mais pas interagir.",
+                admin_panel: "Panneau d'Administration",
+                blocked_users: "Utilisateurs Bloqués",
+                all_users: "Tous les Utilisateurs",
+                admin_actions: "Actions d'Administration",
+                clear_chat: "Nettoyer le Chat",
+                export_data: "Exporter les Données",
+                blocked: "Bloqué",
+                active: "Actif",
+                block: "Bloquer",
+                unblock: "Débloquer",
+                users_connected: "connectés",
+                user_connected: "connecté",
+                welcome: "Bienvenue sur le chat",
+                recording: "Enregistrement...",
+                file_download: "Télécharger",
+                message_deleted: "Ce message a été supprimé",
+                message_deleted_admin: "Ce message a été supprimé par un administrateur"
+            },
+            ht: {
+                app_title: "Nou Plis Ke Fanmi",
+                choose_nick: "Chwazi non itilizatè w",
+                admin_code: "Kòd administratè (opsyonèl)",
+                select_language: "Chwazi lang",
+                enter_chat: "Antre nan chat la",
+                dark_mode: "Mòd Nwa",
+                public_room: "Sal Piblik",
+                send: "Voye",
+                blocked_notification: "Ou bloke. Ou ka wè mesaj yo men ou pa ka entèaji.",
+                admin_panel: "Pano Administrasyon",
+                blocked_users: "Itilizatè Bloke",
+                all_users: "Tout Itilizatè Yo",
+                admin_actions: "Aksyon Administratè",
+                clear_chat: "Netwaye Chat",
+                export_data: "Ekspòte Done",
+                blocked: "Bloke",
+                active: "Aktif",
+                block: "Bloke",
+                unblock: "Debloke",
+                users_connected: "konekte",
+                user_connected: "konekte",
+                welcome: "Byenvini nan chat la",
+                recording: "Anrejistreman...",
+                file_download: "Telechaje",
+                message_deleted: "Mesaj sa a efase",
+                message_deleted_admin: "Yon administratè efase mesaj sa a"
+            }
+        };
+        
+        let currentUser = {
+            nick: '',
+            clientId: '',
+            isAdmin: false
+        };
+
+        let ably;
+        let channel;
+        let mediaRecorder;
+        let audioChunks = [];
+        let presenceData = {};
+        let blockedUsers = JSON.parse(localStorage.getItem(BLOCKED_USERS_KEY) || '{}');
+        let deletedMessages = JSON.parse(localStorage.getItem('deleted_messages') || '{}');
+        let currentLanguage = localStorage.getItem(LANGUAGE_KEY) || 'es';
+
+        // Elementos del DOM
+        const loginScreen = document.getElementById('login-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const nickInput = document.getElementById('nick');
+        const adminCodeInput = document.getElementById('admin-code');
+        const languageSelect = document.getElementById('language');
+        const chatLanguageSelect = document.getElementById('chat-language');
+        const messageInput = document.getElementById('message-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const userCount = document.getElementById('user-count');
+        const themeBtn = document.getElementById('theme-btn');
+        const attachBtn = document.getElementById('attach-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const recordingStatus = document.getElementById('recording-status');
+        const fileInput = document.getElementById('file-input');
+        const progressBar = document.getElementById('progress-bar');
+        const progress = document.getElementById('progress');
+        const adminPanel = document.getElementById('admin-panel');
+        const adminToggle = document.getElementById('admin-toggle');
+        const closeAdmin = document.getElementById('close-admin');
+        const blockedUsersList = document.getElementById('blocked-users-list');
+        const allUsersList = document.getElementById('all-users-list');
+        const clearChatBtn = document.getElementById('clear-chat-btn');
+        const exportDataBtn = document.getElementById('export-data-btn');
+        const blockedCount = document.getElementById('blocked-count');
+        const inputArea = document.getElementById('input-area');
+        const blockedNotification = document.getElementById('blocked-notification');
+
+        // Inicializar
+        init();
+
+        function init() {
+            setupEventListeners();
+            checkDarkMode();
+            loadMessageHistory();
+            autoResizeTextarea();
+            updateBlockedCount();
+            checkUserBlockedStatus();
+            loadLanguage();
+            updateUserCount();
+        }
+
+        function setupEventListeners() {
+            // Entrar al chat
+            document.getElementById('enter-btn').addEventListener('click', enterChat);
+            
+            // Enviar mensaje
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Cambiar tema
+            themeBtn.addEventListener('click', toggleDarkMode);
+
+            // Adjuntar archivo
+            attachBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileUpload);
+
+            // Grabar audio
+            recordBtn.addEventListener('mousedown', startRecording);
+            recordBtn.addEventListener('mouseup', stopRecording);
+            recordBtn.addEventListener('mouseleave', stopRecording);
+            recordBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startRecording(e);
+            });
+            recordBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                stopRecording(e);
+            });
+            
+            // Panel de administración
+            adminToggle.addEventListener('click', toggleAdminPanel);
+            closeAdmin.addEventListener('click', toggleAdminPanel);
+            clearChatBtn.addEventListener('click', clearChat);
+            exportDataBtn.addEventListener('click', exportData);
+            
+            // Selectores de idioma
+            languageSelect.addEventListener('change', changeLanguage);
+            chatLanguageSelect.addEventListener('change', changeLanguage);
+        }
+
+        function loadLanguage() {
+            // Cargar idioma guardado
+            const savedLanguage = localStorage.getItem(LANGUAGE_KEY);
+            if (savedLanguage) {
+                currentLanguage = savedLanguage;
+                languageSelect.value = currentLanguage;
+                chatLanguageSelect.value = currentLanguage;
+            }
+            
+            // Aplicar traducciones
+            applyTranslations();
+        }
+
+        function changeLanguage() {
+            currentLanguage = this.value;
+            localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+            
+            // Actualizar ambos selectores
+            languageSelect.value = currentLanguage;
+            chatLanguageSelect.value = currentLanguage;
+            
+            // Aplicar traducciones
+            applyTranslations();
+        }
+
+        function applyTranslations() {
+            // Traducir todos los elementos con data-translate
+            document.querySelectorAll('[data-translate]').forEach(element => {
+                const key = element.getAttribute('data-translate');
+                if (translations[currentLanguage][key]) {
+                    if (element.placeholder) {
+                        element.placeholder = translations[currentLanguage][key];
+                    } else {
+                        element.textContent = translations[currentLanguage][key];
+                    }
+                }
+            });
+            
+            // Actualizar contador de usuarios
+            updateUserCount();
+        }
+
+        function autoResizeTextarea() {
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+
+        function enterChat() {
+            const nick = nickInput.value.trim();
+            const adminCode = adminCodeInput.value.trim();
+            
+            if (nick) {
+                currentUser.nick = nick;
+                currentUser.isAdmin = (adminCode === ADMIN_CODE);
+                localStorage.setItem('chatNick', nick);
+                
+                // Guardar estado de administrador
+                if (currentUser.isAdmin) {
+                    localStorage.setItem(ADMIN_STATUS_KEY, 'true');
+                }
+                
+                loginScreen.classList.add('hidden');
+                chatScreen.classList.remove('hidden');
+                
+                // Mostrar u ocultar botón de administración
+                if (currentUser.isAdmin) {
+                    adminToggle.classList.remove('hidden');
+                }
+                
+                // Verificar si el usuario está bloqueado
+                checkUserBlockedStatus();
+                
+                // Conectar a Ably
+                ably = new Ably.Realtime({
+                    key: ABLY_KEY,
+                    clientId: 'user_' + Math.random().toString(36).substr(2, 9)
+                });
+                
+                channel = ably.channels.get('chat-avanzado', {
+                    params: { rewind: '100' } // Obtener últimos 100 mensajes
+                });
+                
+                // Suscribirse a mensajes
+                channel.subscribe('mensaje', (message) => {
+                    // Solo mostrar mensajes que no sean del propio usuario
+                    if (message.clientId !== ably.auth.clientId) {
+                        // Verificar si el mensaje no ha sido eliminado
+                        if (!deletedMessages[message.data.timestamp]) {
+                            displayMessage(message.data);
+                            saveMessageToHistory(message.data);
+                        }
+                    }
+                });
+                
+                // Suscribirse a comandos de administración
+                channel.subscribe('admin_command', (command) => {
+                    handleAdminCommand(command.data);
+                });
+                
+                // Suscribirse a presencia
+                channel.presence.subscribe('enter', (member) => {
+                    presenceData[member.clientId] = member.data;
+                    updateUserCount();
+                    if (currentUser.isAdmin) updateUserLists();
+                });
+                
+                channel.presence.subscribe('leave', (member) => {
+                    delete presenceData[member.clientId];
+                    updateUserCount();
+                    if (currentUser.isAdmin) updateUserLists();
+                });
+                
+                // Entrar en presencia
+                channel.presence.enter({ nick: nick, isAdmin: currentUser.isAdmin }, (err) => {
+                    if (err) console.error('Error al entrar en presencia:', err);
+                });
+                
+                // Obtener miembros actuales
+                channel.presence.get((err, members) => {
+                    if (err) return;
+                    
+                    presenceData = {};
+                    members.forEach(member => {
+                        presenceData[member.clientId] = member.data;
+                    });
+                    updateUserCount();
+                    if (currentUser.isAdmin) updateUserLists();
+                });
+                
+                addSystemMessage(translations[currentLanguage]['welcome'].replace('${nick}', nick));
+            } else {
+                alert('Por favor ingresa un nick para continuar');
+            }
+        }
+
+        function checkUserBlockedStatus() {
+            if (blockedUsers[currentUser.nick]) {
+                // Usuario está bloqueado
+                inputArea.classList.add('blocked');
+                blockedNotification.style.display = 'block';
+                addSystemMessage(translations[currentLanguage]['blocked_notification']);
+            } else {
+                // Usuario no está bloqueado
+                inputArea.classList.remove('blocked');
+                blockedNotification.style.display = 'none';
+            }
+        }
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            
+            // Verificar si el usuario está bloqueado
+            if (blockedUsers[currentUser.nick]) {
+                addSystemMessage(translations[currentLanguage]['blocked_notification']);
+                return;
+            }
+            
+            if (text) {
+                const message = {
+                    type: 'text',
+                    nick: currentUser.nick,
+                    content: text,
+                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    timestamp: Date.now(),
+                    isAdmin: currentUser.isAdmin
+                };
+                
+                channel.publish('mensaje', message, (err) => {
+                    if (!err) {
+                        displayMessage(message);
+                        saveMessageToHistory(message);
+                        messageInput.value = '';
+                        messageInput.style.height = 'auto';
+                    }
+                });
+            }
+        }
+
+        function handleFileUpload(event) {
+            // Verificar si el usuario está bloqueado
+            if (blockedUsers[currentUser.nick]) {
+                addSystemMessage(translations[currentLanguage]['blocked_notification']);
+                return;
+            }
+            
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Mostrar barra de progreso
+            progressBar.style.display = 'block';
+            progress.style.width = '0%';
+
+            // Configurar Cloudinary
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+            // Subir archivo a Cloudinary
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/upload`);
+
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percentComplete = Math.round((e.loaded / e.total) * 100);
+                    progress.style.width = percentComplete + '%';
+                }
+            };
+
+            xhr.onload = () => {
+                progressBar.style.display = 'none';
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    sendMediaMessage(response.secure_url, file.type, file.name);
+                } else {
+                    alert('Error al subir el archivo');
+                }
+            };
+
+            xhr.send(formData);
+            fileInput.value = '';
+        }
+
+        function sendMediaMessage(url, fileType, fileName) {
+            let type = 'file';
+            if (fileType.startsWith('image/')) type = 'image';
+            else if (fileType.startsWith('video/')) type = 'video';
+            else if (fileType.startsWith('audio/')) type = 'audio';
+
+            const message = {
+                type: type,
+                nick: currentUser.nick,
+                content: url,
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                fileType: fileType,
+                fileName: fileName,
+                timestamp: Date.now(),
+                isAdmin: currentUser.isAdmin
+            };
+
+            channel.publish('mensaje', message, (err) => {
+                if (!err) {
+                    displayMessage(message);
+                    saveMessageToHistory(message);
+                }
+            });
+        }
+
+        async function startRecording(e) {
+            // Verificar si el usuario está bloqueado
+            if (blockedUsers[currentUser.nick]) {
+                addSystemMessage(translations[currentLanguage]['blocked_notification']);
+                return;
+            }
+            
+            e.preventDefault();
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (e) => {
+                    audioChunks.push(e.data);
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    uploadAudio(audioBlob);
+                    recordingStatus.style.display = 'none';
+                };
+                
+                mediaRecorder.start(100); // Recoger datos cada 100ms
+                recordingStatus.style.display = 'inline';
+                recordingStatus.textContent = translations[currentLanguage]['recording'];
+            } catch (err) {
+                console.error('Error al acceder al micrófono:', err);
+                alert('No se pudo acceder al micrófono. Asegúrate de dar los permisos necesarios.');
+            }
+        }
+
+        function stopRecording(e) {
+            e.preventDefault();
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        function uploadAudio(audioBlob) {
+            progressBar.style.display = 'block';
+            progress.style.width = '0%';
+
+            const formData = new FormData();
+            formData.append('file', audioBlob);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+            formData.append('resource_type', 'video'); // Cloudinary trata audio como video
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/upload`);
+
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percentComplete = Math.round((e.loaded/e.total) * 100);
+                    progress.style.width = percentComplete + '%';
+                }
+            };
+
+            xhr.onload = () => {
+                progressBar.style.display = 'none';
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    sendMediaMessage(response.secure_url, 'audio/webm', 'audio-message.webm');
+                } else {
+                    alert('Error al subir el audio');
+                }
+            };
+
+            xhr.send(formData);
+        }
+
+        function displayMessage(message) {
+            // Verificar si el mensaje ya existe en el DOM para evitar duplicados
+            const existingMessage = document.querySelector(`[data-message-id="${message.timestamp}"]`);
+            if (existingMessage) return;
+
+            const messageElement = document.createElement('div');
+            messageElement.className = 'message';
+            messageElement.classList.add(message.nick === currentUser.nick ? 'sent' : 'received');
+            
+            // Añadir clases adicionales según el tipo de mensaje
+            if (message.isAdmin) {
+                messageElement.classList.add('admin');
+            }
+            
+            if (blockedUsers[message.nick]) {
+                messageElement.classList.add('blocked');
+            }
+            
+            messageElement.dataset.messageId = message.timestamp;
+            
+            let contentHtml = '';
+            
+            if (message.type === 'text') {
+                contentHtml = message.content;
+            } else if (message.type === 'image') {
+                contentHtml = `<img src="${message.content}" alt="Imagen enviada">`;
+            } else if (message.type === 'video') {
+                contentHtml = `<video controls><source src="${message.content}" type="${message.fileType}"></video>`;
+            } else if (message.type === 'audio') {
+                contentHtml = `<audio controls><source src="${message.content}" type="${message.fileType}"></audio>`;
+            } else {
+                const fileName = message.fileName || message.content.split('/').pop().split('?')[0];
+                contentHtml = `<a href="${message.content}" class="file-link" download="${fileName}" target="_blank">
+                    <i class="fas fa-download"></i> ${translations[currentLanguage]['file_download']} ${fileName}
+                </a>`;
+            }
+            
+            messageElement.innerHTML = `
+                <span class="nick">${message.nick}</span>
+                ${contentHtml}
+                <span class="time">${message.time}</span>
+            `;
+            
+            chatMessages.appendChild(messageElement);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addSystemMessage(text) {
+            const messageElement = document.createElement('div');
+            messageElement.className = 'system-message';
+            messageElement.textContent = text;
+            chatMessages.appendChild(messageElement);
+            scrollToBottom();
+        }
+
+        function updateUserCount() {
+            const count = Object.keys(presenceData).length;
+            const text = count === 1 ? 
+                `1 ${translations[currentLanguage]['user_connected']}` : 
+                `${count} ${translations[currentLanguage]['users_connected']}`;
+            userCount.textContent = text;
+        }
+
+        function saveMessageToHistory(message) {
+            let history = JSON.parse(localStorage.getItem(MESSAGE_HISTORY_KEY) || '[]');
+            
+            // Mantener solo los últimos 200 mensajes para no sobrecargar el almacenamiento
+            history.push(message);
+            if (history.length > 200) {
+                history = history.slice(-200);
+            }
+            
+            localStorage.setItem(MESSAGE_HISTORY_KEY, JSON.stringify(history));
+        }
+
+        function loadMessageHistory() {
+            const history = JSON.parse(localStorage.getItem(MESSAGE_HISTORY_KEY) || '[]');
+            history.forEach(message => {
+                // Solo mostrar mensajes que no han sido eliminados
+                if (!deletedMessages[message.timestamp]) {
+                    displayMessage(message);
+                }
+            });
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                localStorage.setItem('darkMode', 'enabled');
+                themeBtn.textContent = translations[currentLanguage]['dark_mode'] === 'Modo Oscuro' ? 'Modo Claro' : 
+                                      translations[currentLanguage]['dark_mode'] === 'Mode Sombre' ? 'Mode Clair' : 'Mòd Klè';
+            } else {
+                localStorage.removeItem('darkMode');
+                themeBtn.textContent = translations[currentLanguage]['dark_mode'];
+            }
+        }
+
+        function checkDarkMode() {
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+                themeBtn.textContent = translations[currentLanguage]['dark_mode'] === 'Modo Oscuro' ? 'Modo Claro' : 
+                                      translations[currentLanguage]['dark_mode'] === 'Mode Sombre' ? 'Mode Clair' : 'Mòd Klè';
+            }
+        }
+
+        function toggleAdminPanel() {
+            adminPanel.classList.toggle('open');
+            
+            if (adminPanel.classList.contains('open') && currentUser.isAdmin) {
+                updateUserLists();
+            }
+        }
+
+        function updateUserLists() {
+            // Actualizar lista de usuarios bloqueados
+            blockedUsersList.innerHTML = '';
+            for (const nick in blockedUsers) {
+                const li = document.createElement('li');
+                li.className = 'user-item';
+                li.innerHTML = `
+                    <div class="user-info">
+                        <span class="user-name blocked-user">${nick}</span>
+                        <span class="user-status">${translations[currentLanguage]['blocked']}</span>
+                    </div>
+                    <div class="admin-actions">
+                        <button class="admin-btn unblock-btn" data-nick="${nick}">${translations[currentLanguage]['unblock']}</button>
+                    </div>
+                `;
+                blockedUsersList.appendChild(li);
+            }
+            
+            // Añadir event listeners a los botones de desbloquear
+            document.querySelectorAll('.unblock-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const nick = e.target.dataset.nick;
+                    unblockUser(nick);
+                });
+            });
+            
+            // Actualizar lista de todos los usuarios
+            allUsersList.innerHTML = '';
+            for (const clientId in presenceData) {
+                const user = presenceData[clientId];
+                const isBlocked = blockedUsers[user.nick];
+                
+                const li = document.createElement('li');
+                li.className = 'user-item';
+                
+                if (isBlocked) {
+                    li.innerHTML = `
+                        <div class="user-info">
+                            <span class="user-name blocked-user">${user.nick}</span>
+                            <span class="user-status">${user.isAdmin ? 'Administrador' : translations[currentLanguage]['active']} • ${translations[currentLanguage]['blocked']}</span>
+                        </div>
+                        <div class="admin-actions">
+                            <button class="admin-btn unblock-btn" data-nick="${user.nick}">${translations[currentLanguage]['unblock']}</button>
+                        </div>
+                    `;
+                } else {
+                    li.innerHTML = `
+                        <div class="user-info">
+                            <span class="user-name">${user.nick}</span>
+                            <span class="user-status">${user.isAdmin ? 'Administrador' : translations[currentLanguage]['active']}</span>
+                        </div>
+                        <div class="admin-actions">
+                            <button class="admin-btn block-btn" data-nick="${user.nick}">${translations[currentLanguage]['block']}</button>
+                        </div>
+                    `;
+                }
+                
+                allUsersList.appendChild(li);
+            }
+            
+            // Añadir event listeners a los botones de bloquear/desbloquear
+            document.querySelectorAll('.block-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const nick = e.target.dataset.nick;
+                    blockUser(nick);
+                });
+            });
+            
+            document.querySelectorAll('.unblock-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const nick = e.target.dataset.nick;
+                    unblockUser(nick);
+                });
+            });
+        }
+
+        function blockUser(nick) {
+            blockedUsers[nick] = true;
+            localStorage.setItem(BLOCKED_USERS_KEY, JSON.stringify(blockedUsers));
+            
+            // Enviar comando de bloqueo a todos los usuarios
+            if (currentUser.isAdmin) {
+                channel.publish('admin_command', {
+                    type: 'block_user',
+                    nick: nick,
+                    timestamp: Date.now(),
+                    admin: currentUser.nick
+                });
+            }
+            
+            updateUserLists();
+            updateBlockedCount();
+            addSystemMessage(`${translations[currentLanguage]['blocked']} ${nick}`);
+            
+            // Si el usuario bloqueado es el usuario actual, actualizar la interfaz
+            if (nick === currentUser.nick) {
+                checkUserBlockedStatus();
+            }
+        }
+
+        function unblockUser(nick) {
+            delete blockedUsers[nick];
+            localStorage.setItem(BLOCKED_USERS_KEY, JSON.stringify(blockedUsers));
+            
+            // Enviar comando de desbloqueo a todos los usuarios
+            if (currentUser.isAdmin) {
+                channel.publish('admin_command', {
+                    type: 'unblock_user',
+                    nick: nick,
+                    timestamp: Date.now(),
+                    admin: currentUser.nick
+                });
+            }
+            
+            updateUserLists();
+            updateBlockedCount();
+            addSystemMessage(`${translations[currentLanguage]['unblocked']} ${nick}`);
+            
+            // Si el usuario desbloqueado es el usuario actual, actualizar la interfaz
+            if (nick === currentUser.nick) {
+                checkUserBlockedStatus();
+            }
+        }
+
+        function handleAdminCommand(command) {
+            if (command.type === 'block_user') {
+                blockedUsers[command.nick] = true;
+                localStorage.setItem(BLOCKED_USERS_KEY, JSON.stringify(blockedUsers));
+                updateBlockedCount();
+                addSystemMessage(`${command.admin} ${translations[currentLanguage]['blocked']} ${command.nick}`);
+                
+                // Actualizar la visualización de mensajes de usuario bloqueado
+                document.querySelectorAll('.message').forEach(msg => {
+                    if (msg.querySelector('.nick').textContent === command.nick) {
+                        msg.classList.add('blocked');
+                    }
+                });
+                
+                // Si el usuario bloqueado es el usuario actual, actualizar la interfaz
+                if (command.nick === currentUser.nick) {
+                    checkUserBlockedStatus();
+                }
+            } 
+            else if (command.type === 'unblock_user') {
+                delete blockedUsers[command.nick];
+                localStorage.setItem(BLOCKED_USERS_KEY, JSON.stringify(blockedUsers));
+                updateBlockedCount();
+                addSystemMessage(`${command.admin} ${translations[currentLanguage]['unblocked']} ${command.nick}`);
+                
+                // Actualizar la visualización de mensajes de usuario desbloqueado
+                document.querySelectorAll('.message').forEach(msg => {
+                    if (msg.querySelector('.nick').textContent === command.nick) {
+                        msg.classList.remove('blocked');
+                    }
+                });
+                
+                // Si el usuario desbloqueado es el usuario actual, actualizar la interfaz
+                if (command.nick === currentUser.nick) {
+                    checkUserBlockedStatus();
+                }
+            }
+            else if (command.type === 'clear_chat') {
+                if (currentUser.isAdmin) {
+                    // Solo los administradores pueden ejecutar este comando
+                    localStorage.removeItem(MESSAGE_HISTORY_KEY);
+                    chatMessages.innerHTML = '';
+                    addSystemMessage(translations[currentLanguage]['clear_chat']);
+                }
+            }
+            else if (command.type === 'delete_message') {
+                deletedMessages[command.messageId] = true;
+                localStorage.setItem('deleted_messages', JSON.stringify(deletedMessages));
+                
+                // Eliminar el mensaje de la vista
+                const messageElement = document.querySelector(`[data-message-id="${command.messageId}"]`);
+                if (messageElement) {
+                    messageElement.remove();
+                }
+            }
+        }
+
+        function updateBlockedCount() {
+            const count = Object.keys(blockedUsers).length;
+            blockedCount.textContent = count;
+        }
+
+        function clearChat() {
+            if (confirm(translations[currentLanguage]['clear_chat_confirm'])) {
+                // Enviar comando de limpieza a todos los usuarios
+                channel.publish('admin_command', {
+                    type: 'clear_chat',
+                    timestamp: Date.now(),
+                    admin: currentUser.nick
+                });
+                
+                // Ejecutar localmente
+                localStorage.removeItem(MESSAGE_HISTORY_KEY);
+                chatMessages.innerHTML = '';
+                addSystemMessage(translations[currentLanguage]['clear_chat']);
+            }
+        }
+
+        function exportData() {
+            const history = JSON.parse(localStorage.getItem(MESSAGE_HISTORY_KEY) || '[]');
+            const users = JSON.parse(localStorage.getItem(BLOCKED_USERS_KEY) || '{}');
+            
+            const data = {
+                messages: history,
+                blockedUsers: users,
+                exportDate: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `chat_backup_${new Date().toISOString().slice(0,10)}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            addSystemMessage(translations[currentLanguage]['export_data']);
+        }
+
+        // Cargar nick guardado si existe
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedNick = localStorage.getItem('chatNick');
+            if (savedNick) {
+                nickInput.value = savedNick;
+            }
+            
+            // Cargar estado de administrador si existe
+            const savedAdminStatus = localStorage.getItem(ADMIN_STATUS_KEY);
+            if (savedAdminStatus === 'true') {
+                currentUser.isAdmin = true;
+            }
+        });
+
+        // Manejar recarga de página
+        window.addEventListener('beforeunload', () => {
+            if (ably) {
+                channel.presence.leave();
+            }
+        });
+    </script>
+</body>
+</html>
